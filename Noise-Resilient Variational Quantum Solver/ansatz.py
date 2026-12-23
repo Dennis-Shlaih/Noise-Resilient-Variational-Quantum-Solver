@@ -47,6 +47,45 @@ def create_ansatz(params, num_qubits, reps=1):
     return qc
 
 
+def create_qaoa_ansatz(gammas, betas, num_qubits, edges):
+    """
+    Create a QAOA circuit for MaxCut.
+
+    gammas: Cost-layer parameters.
+    betas: Mixer-layer parameters.
+    """
+    from qiskit import QuantumCircuit
+
+    if num_qubits < 1:
+        raise ValueError("num_qubits must be at least 1")
+
+    if len(gammas) != len(betas):
+        raise ValueError("gammas and betas must have equal lengths")
+
+    if not gammas:
+        raise ValueError("QAOA requires at least one layer")
+
+    qc = QuantumCircuit(num_qubits)
+
+    # Initial equal superposition.
+    for qubit in range(num_qubits):
+        qc.h(qubit)
+
+    # Apply each QAOA layer.
+    for gamma, beta in zip(gammas, betas):
+
+        # Cost unitary for MaxCut.
+        for u, v in edges:
+            qc.rzz(-gamma, u, v)
+
+        # Mixer unitary.
+        for qubit in range(num_qubits):
+            qc.rx(2 * beta, qubit)
+
+    return qc
+
+
+
 if __name__ == "__main__":
     params = [0.1, 0.2]
 
