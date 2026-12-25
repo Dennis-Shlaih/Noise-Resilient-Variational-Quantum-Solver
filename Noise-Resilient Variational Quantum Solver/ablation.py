@@ -6,9 +6,8 @@ import os
 import numpy as np
 from scipy.optimize import minimize
 from qiskit import transpile
-from qiskit.quantum_info import Statevector
 from qiskit_aer import AerSimulator
-
+from qiskit.quantum_info import Statevector
 from ansatz import create_qaoa_ansatz
 from maxcut import (
     EDGES,
@@ -18,11 +17,15 @@ from maxcut import (
 )
 from noise_models import (
     BASIS_GATES,
+    READOUT_P0,
+    READOUT_P1,
     build_readout_noise_model,
     build_1q_depolarizing_noise_model,
     build_2q_depolarizing_noise_model,
     build_thermal_noise_model,
 )
+
+from readout_mitigation import mitigated_expected_cut
 
 
 # Experiment configuration
@@ -96,7 +99,7 @@ def expected_cut_from_counts(counts):
     return total_cut_value / total_shots
 
 
-def make_noisy_evaluator(noise_model, seed):
+def make_noisy_evaluator(noise_model, seed, mitigate_readout=False):
     """
     Create a shot-based noisy evaluator.
 
@@ -129,10 +132,17 @@ def make_noisy_evaluator(noise_model, seed):
         ).result()
 
         counts = result.get_counts()
+        if mitigate_readout:
+            return mitigated_expected_cut(
+                counts,
+                edges=EDGES,
+                num_qubits=NUM_QUBITS,
+                p0=READOUT_P0,
+                p1=READOUT_P1,
+            )
+
         return expected_cut_from_counts(counts)
-
     return evaluate
-
 
 def optimize_evaluator(evaluator):
     """Optimize an evaluator that returns a positive expected cut."""
@@ -274,10 +284,11 @@ def main():
 
     # Construct the four isolated noise conditions.
     noise_conditions = [
-        ("Readout-only", build_readout_noise_model()),
-        ("1Q depolarizing-only", build_1q_depolarizing_noise_model()),
-        ("2Q depolarizing-only", build_2q_depolarizing_noise_model()),
-        ("Thermal-only", build_thermal_noise_model()),
+        ("Readout-only", build_readout_noise_model(), False),
+        ("Readout-only (mitigated)", build_readout_noise_model(), True),
+        ("1Q depolarizing-only", build_1q_depolarizing_noise_model(), False),
+        ("2Q depolarizing-only", build_2q_depolarizing_noise_model(), False),
+        ("Thermal-only", build_thermal_noise_model(), False),
     ]
 
     results = [
@@ -297,10 +308,11 @@ def main():
         }
     ]
 
-    for index, (name, noise_model) in enumerate(noise_conditions):
+    for index, (name, noise_model, use_mitigation) in enumerate(noise_conditions):
         evaluator = make_noisy_evaluator(
             noise_model,
             seed=RANDOM_SEED + (index * 100_000),
+            mitigate_readout=use_mitigation,
         )
 
         condition_result = run_ablation_condition(
@@ -308,10 +320,8 @@ def main():
             evaluator,
             ideal_params,
         )
-
         results.append(condition_result)
-
-    save_results(results)
+        save_results(results)
 
     print("\n" + "=" * 60)
     print("ABLATION SUMMARY")
