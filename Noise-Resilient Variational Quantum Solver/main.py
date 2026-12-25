@@ -19,6 +19,7 @@ from maxcut import (
     build_maxcut_hamiltonian
 )
 
+from damage_metrics import calculate_damage_metrics
 
 # QAOA configuration
 DEPTH = 1
@@ -104,6 +105,32 @@ noisy_result, noisy_history = optimize_vqa(
 
 
 # -------------------------------
+# Damage Metrics
+# -------------------------------
+
+print("\nCalculating Damage Metrics")
+
+# The objective functions return negative expected cut values
+# because COBYLA minimizes. Convert them back to positive values
+# for the damage calculations.
+
+def ideal_evaluator(params):
+    return -ideal_cost_fn(params)
+
+
+def noisy_evaluator(params):
+    return -noisy_cost_fn(params)
+
+
+damage_results = calculate_damage_metrics(
+    ideal_evaluator=ideal_evaluator,
+    noisy_evaluator=noisy_evaluator,
+    ideal_params=ideal_result.x,
+    noisy_params=noisy_result.x,
+    max_cut_value=MAX_CUT_VALUE
+)
+
+# -------------------------------
 # Results
 # -------------------------------
 
@@ -128,6 +155,43 @@ print(f"Expected Cut Value: {noisy_cut:.6f}")
 print(f"Approximation Ratio: {noisy_ratio:.6f}")
 print(f"Optimal Parameters: {noisy_result.x}")
 print(f"Function Evaluations: {noisy_result.nfev}")
+
+
+print("\nDamage Metrics")
+
+print("\nEstimate Bias")
+print(
+    "At Ideal Parameters: "
+    f"{damage_results['estimate_bias_at_ideal_params']:.6f}"
+)
+print(
+    "At Noisy Parameters: "
+    f"{damage_results['estimate_bias_at_noisy_params']:.6f}"
+)
+
+print("\nParameter Damage")
+print(
+    "Ideal Cut at Ideal Parameters: "
+    f"{damage_results['ideal_cut_at_ideal_params']:.6f}"
+)
+print(
+    "Ideal Cut at Noisy Parameters: "
+    f"{damage_results['ideal_cut_at_noisy_params']:.6f}"
+)
+print(
+    "Absolute Parameter Damage: "
+    f"{damage_results['parameter_damage']:.6f}"
+)
+print(
+    "Normalized Parameter Damage: "
+    f"{damage_results['normalized_parameter_damage']:.6f}"
+)
+
+print(
+    "Signed Bias at Noisy Parameters: "
+    f"{damage_results['signed_bias_at_noisy_params']:.6f}"
+)
+
 
 
 # -------------------------------
