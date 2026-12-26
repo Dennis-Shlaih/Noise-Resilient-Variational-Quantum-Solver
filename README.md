@@ -87,7 +87,7 @@ $$
 | 2Q depolarizing-only | 0.3844 | 0.2932 |
 | Thermal-only | 0.0682 | 0.0086 |
  
-![MaxCut convergence](results/maxcut_convergence.png)
+![MaxCut convergence](Noise-Resilient-Variational-Quantum-Solver/results/maxcut_convergence.png)
  
 ## Discussion
  
