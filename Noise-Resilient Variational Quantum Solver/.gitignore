@@ -16,11 +16,6 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Generated results and plots
-results/
-*.png
-*.pdf
-
 # Logs
 *.log
 
